@@ -373,9 +373,9 @@ def turn_around():
 
 | What | How |
 |---|---|
-| The tabs | `main.py` (selected) and `helpers.py`, only on levels with helpers |
-| `helpers.py` | Read-only, highlighted like the editor, with line numbers. Typing there does nothing, and nothing from it is saved |
-| RUN and HELP | RUN always runs `main.py`. Pressed while `helpers.py` is open, RUN and HELP bring `main.py` back to the front first, so its red lines and the guide's bubble show. Back on `main.py`, the code, the cursor and undo are as they were |
+| The tabs | `main.py` (selected), and `helpers.py` on levels with helpers, in the code editor's tab bar |
+| `helpers.py` | Read-only, in the same editor as `main.py`. Typing there does nothing, and nothing from it is saved |
+| RUN and HELP | RUN always runs `main.py`, whichever tab is open. HELP brings `main.py` back to the front and puts the cursor on the line its advice is about |
 | A helper called without the first line | Its line turns red: "go_to() is in helpers.py, but this program doesn't bring it in." Show me: "Put this on line 1: from helpers import *" |
 | A helper called the wrong way, like `go_to("home")` or `go_to()` | The `main.py` line that called it turns red: "The mistake is in how this line calls go_to(): check what's inside the brackets." Show me gives the level's own call from its solution, such as `go_to(home)`, with the changes marked. If the solution doesn't call it, Show me gives the helper's first line, such as `def go_to(place):` |
 | A typo of a helper's name, like `go_t()` | The usual typo hint, and Show me gives `go_to()` |
@@ -1952,8 +1952,7 @@ js/
 │   ├── test-types.js          # Test type implementations
 │   └── test-context.js        # Snapshots game state for tests
 └── ui/
-    ├── confirm-dialog.js      # Custom modal dialogs
-    └── file-tabs.js           # The main.py and helpers.py tabs
+    └── confirm-dialog.js      # Custom modal dialogs
 ```
 
 ### Parser Regex Patterns

@@ -77,13 +77,16 @@
     }
 
     function showLevelAdvice() {
-        FileTabs.openMain();
-        if (MistakeLines.openFirst()) return;
+        if (!EditorManager.isInitialized()) return;
+        const firstRedLine = MistakeLines.firstRedLine();
+        if (firstRedLine !== null) {
+            EditorManager.openMistakeTips(firstRedLine);
+            return;
+        }
         const advice = levelAdvice(EditorManager.getCode());
         const description = failedTestDescription();
         if (description) advice.tip = description;
-        EditorManager.placeCursorAtLineEnd(advice.line);
-        GuideBubble.open(advice.line, [advice], false);
+        EditorManager.showAdvice(advice);
     }
 
     window.showLevelAdvice = showLevelAdvice;

@@ -4,40 +4,10 @@ const UserProgressManager = (function() {
 
     let saveTimer = null;
     let currentLevelId = null;
-    let codeFromHost = null;
-    let levelCodeShown = false;
 
     function init() {
-        window.addEventListener('message', handleHostMessage);
-
         if (!localStorage.getItem(STORAGE_KEY)) {
             localStorage.setItem(STORAGE_KEY, JSON.stringify({}));
-        }
-    }
-
-    function handleHostMessage(event) {
-        const message = event.data;
-        if (event.source !== window.parent || !message || message.type !== 'load-progress' || typeof message.content !== 'string') return;
-        if (levelCodeShown) {
-            updateEditorWithCode(message.content || courseData.levels[currentLevel].starterCode);
-        } else {
-            codeFromHost = message.content;
-        }
-    }
-
-    function updateEditorWithCode(code) {
-        EditorManager.updateCode(code);
-        window.currentLessonStarterCode = code;
-
-        if (window.BlocklyModeSwitcher && window.BlocklyModeSwitcher.isBlockMode()) {
-            if (window.BlocklyWorkspace && window.BlocklyWorkspace.workspace) {
-                window.BlocklyWorkspace.workspace.clear();
-                if (window.BlocklyIntegration) {
-                    setTimeout(() => {
-                        window.BlocklyIntegration.convertFromText(code);
-                    }, 100);
-                }
-            }
         }
     }
 
@@ -52,15 +22,11 @@ const UserProgressManager = (function() {
         clearTimeout(saveTimer);
         saveTimer = null;
         currentLevelId = level.slug + '-' + level.textFingerprint;
-        levelCodeShown = false;
         return currentLevelId;
     }
 
     function codeForLevel(level) {
-        const code = codeFromHost !== null ? codeFromHost : getSavedCode();
-        codeFromHost = null;
-        levelCodeShown = true;
-        return code || level.starterCode;
+        return getSavedCode() || level.starterCode;
     }
 
     function getCurrentLevelId() {
@@ -95,7 +61,6 @@ const UserProgressManager = (function() {
             const all = getAllProgress();
             all[levelId] = { ...all[levelId], code: code };
             localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
-            window.parent.postMessage({ type: 'save-progress', content: code }, '*');
         }, SAVE_DELAY_MS);
     }
 
@@ -143,8 +108,7 @@ const UserProgressManager = (function() {
         getLessonTypeHandlers: getLessonTypeHandlers,
         getAllProgress: getAllProgress,
         getLevelProgress: getLevelProgress,
-        sendReady: sendReady,
-        updateEditorWithCode: updateEditorWithCode
+        sendReady: sendReady
     };
 })();
 

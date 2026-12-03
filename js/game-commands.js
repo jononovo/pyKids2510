@@ -881,6 +881,8 @@
     };
 
     window.resetGame = async function() {
+        if (!EditorManager.isInitialized()) return;
+
         SkulptRuntime.stopRunningProgram();
         var confirmed = await ConfirmDialog.show({
             title: 'Reset Level',
