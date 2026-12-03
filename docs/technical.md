@@ -122,8 +122,7 @@ project/
 │   │
 │   ├── guide/
 │   │   ├── game-error-lists.js   # The error lists for CodeTribe's finder: its Python list, and the game's own
-│   │   ├── mistake-lines.js      # The red lines and their icon (not loaded for now)
-│   │   ├── guide-bubble.js       # The guide's bubble and Show me (not loaded for now)
+│   │   ├── mistake-lines.js      # Which lines are red, handed to CodeTribe's code editor
 │   │   └── level-advice.js       # HELP: the level's advice
 │   │
 │   ├── game-engine/
@@ -183,8 +182,7 @@ project/
 │
 ├── css/
 │   ├── styles.css                # Main styles
-│   ├── editor.css                # The controls, and the box CodeTribe draws its code editor in
-│   └── guide.css                 # The red lines, the icon and the guide's bubble (not loaded for now)
+│   └── editor.css                # The controls, and the box CodeTribe draws its code editor in
 │
 └── docs/
     ├── technical.md                  # This file
@@ -511,7 +509,7 @@ A level's `<!-- helpers.py [read-only] -->` section gives students ready-made fu
 - **Reading:** `parseCourseLevels` puts the section's code in `level.helpers`. A level without the section takes the previous level's in the same file, like the map. The section is taken out of the level's text.
 - **Holding:** `LevelHelpers` (`js/level-helpers.js`) holds the current level's helpers; `LevelLoader.initialize` calls `setLevel(level)`. `fileText()` is the file as students see it, `# Read-only: this lesson's helpers` and then the code. `names()` gives the names of its top-level `def` lines, and `functionAt(line)` the function a line of the file belongs to.
 - **Showing:** `EditorManager.showLevelFiles(code)` (`js/editor-manager.js`), called by `loadLevel`, sends the level's files to CodeTribe's code editor: `main.py`, and on a level with helpers `helpers.py` as a read-only file ([Editor System](#editor-system)). The tabs are the editor's own, and it never saves a read-only file.
-- **HELP brings `main.py` to the front:** the editor's `placeCursorAtLineEnd` opens `main.py` before it places the cursor.
+- **HELP and the red lines read `main.py`,** whichever tab is open (`EditorManager.getCode()`).
 - **Running:** before each Run, `SkulptRuntime` sets `Sk.builtinFiles.files['src/lib/helpers.py']` to the hidden first lines plus `fileText()`, or removes it when the level has none. `Sk.importMainWithBody` clears `Sk.sysmodules` on every Run, so each Run imports it fresh. RUN always runs `main.py`, whichever tab is open.
 - **Mistakes:** Skulpt's traceback goes from where the error happened outwards, and the main program's frames are `<stdin>.py`. The line comes from the first `main.py` frame. When the frame that line called into is in `helpers.py`, or the line's `TypeError` starts with a helper's name (the wrong number of values in the brackets), the error comes with the game's own words: "The mistake is in how this line calls go_to(): check what's inside the brackets." `helperCallShowMe()` in `js/guide/level-advice.js` gives its Show me: the solution's first line that calls the helper, with the changes marked as HELP marks them, or else the helper's `def` line.
 - **The guide:** `helpers` is a known name on a level with helpers, and the helpers' names join once the program has `from helpers import *`. Without that line, a call to a helper is the `not-brought-in` mistake, an entry the game adds to its own error list ([The Guide](#the-guide)).
@@ -644,7 +642,7 @@ Defined in `js/game-commands.js`:
 - The line is taken from the traceback's first `main.py` frame and counted from the student's first line (the 3 hidden lines are taken off). A line past the end of the code (an unclosed bracket) is capped at the last line with code.
 - The words for Python's errors are the list's: plain words for NameError, SyntaxError and indentation (this Skulpt build reports most indentation mistakes as `SyntaxError: bad input`; "unindent does not match any outer indentation level" gets the indentation wording); TypeError and IndexError keep Python's message with what it means; any other error keeps Python's message. The error's name stays at the end, as in "(NameError)".
 - `executePythonCode` gives the error back (`{runError, wasStopped}`) instead of writing it.
-- After a finished run, `runCodeWithSkulpt` writes it in the Console Log in red, as "Line N: ..." when the error has a line: the game asks the finder for the words with no code. A stopped run shows nothing.
+- `runCodeWithSkulpt` decides where it shows. After a finished run whose code is still in the editor, the editor's red lines get the finder's mistakes and the run's error ([The Guide](#the-guide)). In Blocks mode, or for an error with no line, the Console Log writes "Line N: ..." in red, with the same words: the game asks the finder for them with no code. A stopped run shows nothing.
 - The 2-minute limit (Skulpt's `TimeoutError`) shows "Code stopped - ran too long (2 minute limit)".
 
 ### Stopping
@@ -688,7 +686,11 @@ CodeTribe puts `window.CodeTribeCodeEditor` on the game's window once the editor
 | `isInitialized()` | Whether it is there | RUN, HELP and RESET do nothing until the editor is in, and nothing reads or sets the code before |
 | `getCode()` | `fileBody('main.py')` | The code in `main.py`, whichever tab is open |
 | `updateCode(code)` | `setFileBody('main.py', code)` | Shows the code and saves it, as typing does. RESET uses it, and so does the clean-up before a run |
-| `placeCursorAtLineEnd(lineNumber)` | `placeCursorAtLineEnd(lineNumber)` | Opens `main.py`, puts the cursor at the end of the line and takes the focus. HELP uses it |
+| `showMistakes(mistakes)` | `showMistakes(mistakes)` | Draws the red lines of the finder's list, `[{line, tip, showMe}]`, in place of the list before. An empty list clears them. `MistakeLines` uses it |
+| `showAdvice(advice)` | `showAdvice(advice)` | Opens one piece of advice, `{line, tip, showMe, addsLine}`, in the bubble on a line that isn't red, with the cursor at the end of the line. HELP uses it |
+| `openMistakeTips(lineNumber)` | `openMistakeTips(lineNumber)` | Opens a red line's bubble and puts the cursor at the end of the line. HELP uses it when a line is red |
+
+For each edit the student makes (typing, deleting, undo, redo, and what `updateCode` sets), CodeTribe sends `code-editor-student-edit` on the game's window, a `CustomEvent` with `detail: {name, body}`. It doesn't send it for a body it only shows from the game's message. `EditorManager` hears it, and for `main.py` it writes the level's browser copy (`UserProgressManager.saveCode`) and works the red lines out again (`MistakeLines.codeChanged`).
 
 ### Colours
 
@@ -708,9 +710,9 @@ CodeTribe puts `window.CodeTribeCodeEditor` on the game's window once the editor
 
 ### The Guide
 
-Mistakes have their own spot in the editor: red lines, an icon and the guide's bubble (`js/guide/`, `css/guide.css`). Nothing pops up by itself.
+Mistakes have their own spot in the editor: red lines, an icon and the guide's bubble. Nothing pops up by itself.
 
-**The display is not loaded for now.** The red lines, the icon and the bubble (`js/guide/mistake-lines.js`, `js/guide/guide-bubble.js`, `css/guide.css`) were drawn over the game's own editor, and wait to be drawn by CodeTribe's. Until then a run's mistake shows in the Console Log ([Mistakes](#mistakes)), and HELP only puts the cursor at the end of the line its advice is about. The finder, the error lists and HELP's advice work as before.
+**The game finds, CodeTribe's editor draws.** The game works out which lines are red and what HELP advises (`js/guide/`), and hands them to the editor through `EditorManager` ([The Editor's Calls](#the-editors-calls)). The red line, the icon and the bubble with its tips and Show me are drawn by the editor.
 
 - **The finder** is CodeTribe's, shared with its other editors: `CodeEditorGuideFinder`, in `/assets/code-editor-guide/code-editor-guide-finder.js`, which `index.html` loads as it loads Skulpt. Rules, no AI, no page code, and no words of its own: every word a student reads comes from an error list. How it works, and the lists' format, are in CodeTribe's docs (`internal_docs/features/code_editor_guide/`).
   - `findMistakes({code, errorLists, runError})` gives `{mistakes, unknownWordLines}`. Each mistake is `{line, entryId, tip, showMe, fromRunError}`; `showMe` is `{pieces, words}` or `null`: the line as pieces to keep, add, take out or swap, and the words with the important part at the odd places (the bubble makes it bold).
@@ -723,13 +725,13 @@ Mistakes have their own spot in the editor: red lines, an icon and the guide's b
   - **It's fetched when the game loads.** While it isn't loaded, `forProgram` gives the game's list alone, and each call starts another fetch unless one is already running. So a fetch that failed is tried again at the next Run or keystroke, and the browser console has "[Game Error Lists] The shared error list did not load" for each failure.
   - **The game's own, `python_skulpt_game`,** is built for each program from where the names are defined: the commands (`GameCommands`), `backpack` and `inventory` with their methods (`PythonBackpackInventory.backpackMethods`, `inventoryMethods`), the hidden first lines' imports (`SkulptRuntime.preludeImports`), and the level's helpers (`LevelHelpers.names()`, once a line of the program is `from helpers import *`).
   - When the level has helpers and the program doesn't bring them in, the game's list carries one entry, `not-brought-in`: "go_to() is in helpers.py, but this program doesn't bring it in.", with Show me "Put this on line 1: from helpers import *".
-- **Red lines** (`MistakeLines`):
+- **Red lines** (`MistakeLines`, `js/guide/mistake-lines.js`) holds which lines are red, with their mistakes, and hands the whole list to `EditorManager.showMistakes` each time it changes, with every mistake's `line` at the place its line has moved to:
   - `show(code, runError)`, after a finished Run: every line the finder gives back. The finder adds the line Python stopped on, except on a line it marked itself (its words come with a Show me), and except for a SyntaxError when it found a grammar mistake, because after a missing bracket Python names a later line.
-  - `clear()` at every Run and whenever the game sets the code (a new level, RESET, CodeTribe's saved code).
-  - `codeChanged(code)`, while the student types: red lines move with their code. A line the finder marked stays red until it has no mistake and every word on it is one Python knows; part-way through a fix it keeps its tip, and Show me comes back when the finder sees the mistake again. A line red only from the run's error clears once it changes. Typing never adds a red line.
-- **The icon:** the code panel's comment icon, two characters after the end of the red line the mouse rests on, otherwise the red line the cursor is on (read on the page's `selectionchange`). Clicking it opens the bubble without taking the editor's focus; on a hovered line it also puts the cursor at the end of that line. Its name for screen readers is "Open the guide for line N".
-- **The bubble** (`GuideBubble`): the guide's face, the tip, then a "Show me ›" link that shows the fixed line with the change marked (green to add, red to take out, amber for two swapped letters, dots for spaces) and in words. It sits above its line when it fits inside the editor, otherwise below. HELP's advice to add a line leaves that next line free when it sits below, so the student can type there. A red line's bubble follows its line and closes when the cursor moves to another line or the line is fixed. Every bubble closes with ×, Escape, a click anywhere outside it, Run, RESET and a new level. Typing doesn't close it.
-- **HELP** (`showLevelAdvice`, `js/guide/level-advice.js`): with red lines, it puts the cursor at the end of the first one and opens its bubble. Otherwise it opens the level's advice in the bubble, worked out from the level's written solution: the next line to add (pointing at the last line of code), a line that differs, or a general tip. The tip never holds the answer; the code is only under Show me. When a test with a description failed in the last run, that description is the tip.
+  - `clear()` at every Run and whenever the game sets the code (a new level, RESET, the clean-up before a run).
+  - `codeChanged(code)`, at each edit the student makes (`code-editor-student-edit`): red lines move with their code. A line the finder marked stays red until it has no mistake and every word on it is one Python knows; part-way through a fix it keeps its tip, and Show me comes back when the finder sees the mistake again. A line red only from the run's error clears once it changes. Typing never adds a red line.
+  - `firstRedLine()` gives HELP the first red line, or `null`.
+- **The icon and the bubble** are the editor's: the icon on a red line, and the bubble with the tips, then Show me with the fixed line and its words (the pieces and words of `showMe`). The editor opens, places and closes them.
+- **HELP** (`showLevelAdvice`, `js/guide/level-advice.js`): with red lines, `EditorManager.openMistakeTips(firstRedLine)` opens the first one's bubble. Otherwise `EditorManager.showAdvice(advice)` opens the level's advice in the bubble, worked out from the level's written solution: the next line to add (pointing at the last line of code, with `addsLine`), a line that differs, or a general tip. The tip never holds the answer; the code is only under Show me. When a test with a description failed in the last run, that description is the tip.
 - **Blocks mode** has no guide: its mistakes stay in the Console Log.
 
 ---
@@ -868,14 +870,9 @@ When a level loads, `codeForLevel(level)` gives the level's browser copy, or els
 
 The key is the level's title (as a slug) plus a short fingerprint of its text, so two different levels with one title don't share code.
 
-The copy is written at three moments, not after every edit:
-- **RUN** (`runCodeWithSkulpt`): `saveCode(code)`, with the code that runs. Not in Blocks mode.
-- **Leaving the level** (`setCurrentLevel`, before the next level is set): `saveCodeFromEditor()`.
-- **Leaving the page** (`pagehide`): `saveCodeFromEditor()`.
+The copy is written after every edit the student makes: `EditorManager` hears the editor's `code-editor-student-edit` ([The Editor's Calls](#the-editors-calls)) and calls `saveCode(body)`, which waits 500 ms and then writes. Opening another level drops a write that is still waiting.
 
 RESET empties it (`saveCode('')`).
-
-The editor shows a level's files a moment after the game sends them, and quick presses of BACK and NEXT can get ahead of it. So `saveCodeFromEditor()` writes nothing while the editor's code is one it may still hold from the levels before: the code one of them opened with, or the code that was in the editor when the student left one. Every write for the level empties that list: the first one from the editor, RUN and RESET.
 
 ---
 

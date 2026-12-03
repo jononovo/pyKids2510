@@ -12,10 +12,19 @@ const EditorManager = (function() {
 
     function updateCode(code) {
         window.CodeTribeCodeEditor.setFileBody(MAIN_FILE_NAME, code);
+        MistakeLines.clear();
     }
 
-    function placeCursorAtLineEnd(lineNumber) {
-        window.CodeTribeCodeEditor.placeCursorAtLineEnd(lineNumber);
+    function showMistakes(mistakes) {
+        window.CodeTribeCodeEditor.showMistakes(mistakes);
+    }
+
+    function showAdvice(advice) {
+        window.CodeTribeCodeEditor.showAdvice(advice);
+    }
+
+    function openMistakeTips(lineNumber) {
+        window.CodeTribeCodeEditor.openMistakeTips(lineNumber);
     }
 
     function levelFiles(mainFileBody) {
@@ -30,13 +39,22 @@ const EditorManager = (function() {
             files: levelFiles(mainFileBody),
             commandWords: Object.keys(GameCommands)
         }, '*');
+        if (isInitialized()) MistakeLines.clear();
     }
+
+    window.addEventListener('code-editor-student-edit', event => {
+        if (event.detail.name !== MAIN_FILE_NAME) return;
+        UserProgressManager.saveCode(event.detail.body);
+        MistakeLines.codeChanged(event.detail.body);
+    });
 
     return {
         isInitialized: isInitialized,
         getCode: getCode,
         updateCode: updateCode,
-        placeCursorAtLineEnd: placeCursorAtLineEnd,
+        showMistakes: showMistakes,
+        showAdvice: showAdvice,
+        openMistakeTips: openMistakeTips,
         showLevelFiles: showLevelFiles
     };
 })();

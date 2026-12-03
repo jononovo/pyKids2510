@@ -49,6 +49,12 @@
         showGameMessage(runError.line ? 'Line ' + runError.line + ': ' + tip : tip, 'error');
     }
 
+    function showRunMistakes(code, runError, isBlockMode) {
+        if (runError && (isBlockMode || !runError.line)) showRunErrorInConsoleLog(runError);
+        if (isBlockMode || EditorManager.getCode() !== code) return;
+        MistakeLines.show(code, runError && runError.line ? runError : null);
+    }
+
     function sanitizeCode(code) {
         return code
             .replace(/[\u201C\u201D\u201E\u201F\u2033\u2036]/g, '"')
@@ -97,6 +103,7 @@
 
         if (typeof window.resetCommandCounter === 'function') window.resetCommandCounter();
 
+        MistakeLines.clear();
         ResetManager.restoreLevelStart(gameState);
 
         var studentCode = sanitizeCode(code);
@@ -179,13 +186,12 @@
             window.EditorManager.updateCode(sanitizedCode);
             code = sanitizedCode;
         }
-        if (!isBlockMode) UserProgressManager.saveCode(code);
 
         var result = await executePythonCode(code);
 
         if (!result.wasStopped) {
             if (window.TestRunner) TestRunner.evaluate({ allowWin: !result.runError && window.getCommandCount() > 0 });
-            if (result.runError) showRunErrorInConsoleLog(result.runError);
+            showRunMistakes(code, result.runError, isBlockMode);
         }
 
         gameState.isRunning = false;

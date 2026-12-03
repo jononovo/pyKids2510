@@ -1,13 +1,11 @@
 const UserProgressManager = (function() {
     const STORAGE_KEY = 'userProgress';
+    const SAVE_DELAY_MS = 500;
 
+    let saveTimer = null;
     let currentLevelId = null;
-    let codeLevelOpenedWith = null;
-    let codesOfLevelsBefore = [];
 
     function init() {
-        window.addEventListener('pagehide', saveCodeFromEditor);
-
         if (!localStorage.getItem(STORAGE_KEY)) {
             localStorage.setItem(STORAGE_KEY, JSON.stringify({}));
         }
@@ -21,16 +19,14 @@ const UserProgressManager = (function() {
     }
 
     function setCurrentLevel(level) {
-        saveCodeFromEditor();
-        if (codeLevelOpenedWith !== null) codesOfLevelsBefore.push(codeLevelOpenedWith);
-        if (EditorManager.isInitialized()) codesOfLevelsBefore.push(EditorManager.getCode());
+        clearTimeout(saveTimer);
+        saveTimer = null;
         currentLevelId = level.slug + '-' + level.textFingerprint;
         return currentLevelId;
     }
 
     function codeForLevel(level) {
-        codeLevelOpenedWith = getSavedCode() || level.starterCode;
-        return codeLevelOpenedWith;
+        return getSavedCode() || level.starterCode;
     }
 
     function getCurrentLevelId() {
@@ -56,19 +52,16 @@ const UserProgressManager = (function() {
     }
 
     function saveCode(code) {
-        if (!currentLevelId) return;
+        const levelId = currentLevelId;
+        if (!levelId) return;
 
-        codesOfLevelsBefore = [];
-        const all = getAllProgress();
-        all[currentLevelId] = { ...all[currentLevelId], code: code };
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
-    }
-
-    function saveCodeFromEditor() {
-        if (!EditorManager.isInitialized()) return;
-
-        const code = EditorManager.getCode();
-        if (!codesOfLevelsBefore.includes(code)) saveCode(code);
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(() => {
+            saveTimer = null;
+            const all = getAllProgress();
+            all[levelId] = { ...all[levelId], code: code };
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+        }, SAVE_DELAY_MS);
     }
 
     function reportTestResults(testResults) {
