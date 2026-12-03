@@ -244,7 +244,7 @@ window.BlocklyModeSwitcher = {
     // Get code based on current mode
     getCode: function() {
         if (this.currentMode === 'text') {
-            return window.jar ? window.jar.toString() : '';
+            return EditorManager.isInitialized() ? EditorManager.getCode() : '';
         } else if (this.currentMode === 'blocks') {
             return window.BlocklyIntegration ? window.BlocklyIntegration.getCode() : '';
         }

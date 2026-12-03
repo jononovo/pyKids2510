@@ -1,0 +1,17 @@
+{
+  "colors": {
+    "background": "#0d1117",
+    "text": "#e6e6e6",
+    "keywords": "#ff79c6",
+    "comments": "#6272a4",
+    "quotedText": "#f1fa8c",
+    "numbers": "#bd93f9",
+    "commandWords": "#50fa7b",
+    "lineNumbers": "#4a5568",
+    "lineNumbersBackground": "#090b0f",
+    "tabText": "#6e7681",
+    "selectedTabText": "#e6e6e6",
+    "selectedTabLine": "#7fc542",
+    "tabBarBottomLine": "#1a1f2e"
+  }
+}

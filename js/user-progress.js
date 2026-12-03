@@ -1,43 +1,15 @@
 const UserProgressManager = (function() {
     const STORAGE_KEY = 'userProgress';
-    const SAVE_DELAY_MS = 500;
 
-    let saveTimer = null;
     let currentLevelId = null;
-    let codeFromHost = null;
-    let levelCodeShown = false;
+    let codeLevelOpenedWith = null;
+    let codesOfLevelsBefore = [];
 
     function init() {
-        window.addEventListener('message', handleHostMessage);
+        window.addEventListener('pagehide', saveCodeFromEditor);
 
         if (!localStorage.getItem(STORAGE_KEY)) {
             localStorage.setItem(STORAGE_KEY, JSON.stringify({}));
-        }
-    }
-
-    function handleHostMessage(event) {
-        const message = event.data;
-        if (event.source !== window.parent || !message || message.type !== 'load-progress' || typeof message.content !== 'string') return;
-        if (levelCodeShown) {
-            updateEditorWithCode(message.content || courseData.levels[currentLevel].starterCode);
-        } else {
-            codeFromHost = message.content;
-        }
-    }
-
-    function updateEditorWithCode(code) {
-        EditorManager.updateCode(code);
-        window.currentLessonStarterCode = code;
-
-        if (window.BlocklyModeSwitcher && window.BlocklyModeSwitcher.isBlockMode()) {
-            if (window.BlocklyWorkspace && window.BlocklyWorkspace.workspace) {
-                window.BlocklyWorkspace.workspace.clear();
-                if (window.BlocklyIntegration) {
-                    setTimeout(() => {
-                        window.BlocklyIntegration.convertFromText(code);
-                    }, 100);
-                }
-            }
         }
     }
 
@@ -49,18 +21,16 @@ const UserProgressManager = (function() {
     }
 
     function setCurrentLevel(level) {
-        clearTimeout(saveTimer);
-        saveTimer = null;
+        saveCodeFromEditor();
+        if (codeLevelOpenedWith !== null) codesOfLevelsBefore.push(codeLevelOpenedWith);
+        if (EditorManager.isInitialized()) codesOfLevelsBefore.push(EditorManager.getCode());
         currentLevelId = level.slug + '-' + level.textFingerprint;
-        levelCodeShown = false;
         return currentLevelId;
     }
 
     function codeForLevel(level) {
-        const code = codeFromHost !== null ? codeFromHost : getSavedCode();
-        codeFromHost = null;
-        levelCodeShown = true;
-        return code || level.starterCode;
+        codeLevelOpenedWith = getSavedCode() || level.starterCode;
+        return codeLevelOpenedWith;
     }
 
     function getCurrentLevelId() {
@@ -86,17 +56,19 @@ const UserProgressManager = (function() {
     }
 
     function saveCode(code) {
-        const levelId = currentLevelId;
-        if (!levelId) return;
+        if (!currentLevelId) return;
 
-        clearTimeout(saveTimer);
-        saveTimer = setTimeout(() => {
-            saveTimer = null;
-            const all = getAllProgress();
-            all[levelId] = { ...all[levelId], code: code };
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
-            window.parent.postMessage({ type: 'save-progress', content: code }, '*');
-        }, SAVE_DELAY_MS);
+        codesOfLevelsBefore = [];
+        const all = getAllProgress();
+        all[currentLevelId] = { ...all[currentLevelId], code: code };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+    }
+
+    function saveCodeFromEditor() {
+        if (!EditorManager.isInitialized()) return;
+
+        const code = EditorManager.getCode();
+        if (!codesOfLevelsBefore.includes(code)) saveCode(code);
     }
 
     function reportTestResults(testResults) {
@@ -143,8 +115,7 @@ const UserProgressManager = (function() {
         getLessonTypeHandlers: getLessonTypeHandlers,
         getAllProgress: getAllProgress,
         getLevelProgress: getLevelProgress,
-        sendReady: sendReady,
-        updateEditorWithCode: updateEditorWithCode
+        sendReady: sendReady
     };
 })();
 

@@ -9,7 +9,7 @@ This project is an interactive Python programming education platform that combin
 
 ## Architecture Overview
 
-The architecture features a markdown-based lesson authoring system that defines instructional content, starter code, and tile-map layouts, which are dynamically parsed to generate progressive coding challenges. The integrated CodeJar editor provides syntax-highlighted Python editing with custom parsing logic that translates player commands (move_forward, turn_left, turn_right) into animated character movements on a 32x32 pixel tile grid.
+The architecture features a markdown-based lesson authoring system that defines instructional content, starter code, and tile-map layouts, which are dynamically parsed to generate progressive coding challenges. CodeTribe's code editor, drawn into the game's page, provides syntax-highlighted Python editing, and custom parsing logic translates player commands (move_forward, turn_left, turn_right) into animated character movements on a 32x32 pixel tile grid.
 
 ## Features
 
@@ -24,7 +24,7 @@ The platform implements several sophisticated features including:
 
 ## Technical Stack
 
-The technical stack prioritizes client-side execution without external dependencies beyond CodeJar for editing, making it deployable as a standalone HTML file.
+The technical stack prioritizes client-side execution without external dependencies beyond CodeTribe's code editor for editing, making it deployable as a standalone HTML file.
 
 ## Content Creation
 

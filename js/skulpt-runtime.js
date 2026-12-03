@@ -49,12 +49,6 @@
         showGameMessage(runError.line ? 'Line ' + runError.line + ': ' + tip : tip, 'error');
     }
 
-    function showRunMistakes(code, runError, isBlockMode) {
-        if (runError && (isBlockMode || !runError.line)) showRunErrorInConsoleLog(runError);
-        if (isBlockMode || EditorManager.getCode() !== code) return;
-        MistakeLines.show(code, runError && runError.line ? runError : null);
-    }
-
     function sanitizeCode(code) {
         return code
             .replace(/[\u201C\u201D\u201E\u201F\u2033\u2036]/g, '"')
@@ -103,7 +97,6 @@
 
         if (typeof window.resetCommandCounter === 'function') window.resetCommandCounter();
 
-        MistakeLines.clear();
         ResetManager.restoreLevelStart(gameState);
 
         var studentCode = sanitizeCode(code);
@@ -173,7 +166,6 @@
         if (isBlockMode) {
             code = window.BlocklyModeSwitcher.getCode();
         } else if (window.EditorManager && window.EditorManager.isInitialized()) {
-            FileTabs.openMain();
             code = window.EditorManager.getCode();
         } else {
             console.error('[Skulpt Runtime] No code source available');
@@ -187,12 +179,13 @@
             window.EditorManager.updateCode(sanitizedCode);
             code = sanitizedCode;
         }
+        if (!isBlockMode) UserProgressManager.saveCode(code);
 
         var result = await executePythonCode(code);
 
         if (!result.wasStopped) {
             if (window.TestRunner) TestRunner.evaluate({ allowWin: !result.runError && window.getCommandCount() > 0 });
-            showRunMistakes(code, result.runError, isBlockMode);
+            if (result.runError) showRunErrorInConsoleLog(result.runError);
         }
 
         gameState.isRunning = false;

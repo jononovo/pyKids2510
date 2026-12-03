@@ -163,10 +163,7 @@ async function loadLevel(levelIndex) {
                     </div>
                 </div>
                 <div class="code-editor-container">
-                    <div class="editor-wrapper">
-                        <div class="line-numbers" id="line-numbers">1</div>
-                        <div class="editor" id="editor">${level.starterCode}</div>
-                    </div>
+                    <div id="code-editor-slot"></div>
                 </div>
             </div>
         `;
@@ -181,18 +178,15 @@ async function loadLevel(levelIndex) {
             categoryTitle.textContent = courseData.categoryName;
         }
     }
-    FileTabs.showLevelFiles();
+    const codeToLoad = UserProgressManager.codeForLevel(level);
+    window.currentLessonStarterCode = codeToLoad;
+    EditorManager.showLevelFiles(codeToLoad);
     
     // Update editors and controls (deferred to allow DOM updates)
     setTimeout(() => {
         const isFirstLoad = !hasEditorInfrastructure;
         
         if (isFirstLoad) {
-            EditorManager.init();
-            const codeToLoad = UserProgressManager.codeForLevel(level);
-            EditorManager.updateCode(codeToLoad);
-            window.currentLessonStarterCode = codeToLoad;
-
             // Load Blockly CSS if needed
             if (window.BlocklyModeSwitcher) {
                 if (!document.querySelector('link[href*="blockly-integration/ui/styles.css"]')) {
@@ -229,10 +223,6 @@ async function loadLevel(levelIndex) {
                 }
             });
         } else {
-            const codeToLoad = UserProgressManager.codeForLevel(level);
-            EditorManager.updateCode(codeToLoad);
-            window.currentLessonStarterCode = codeToLoad;
-
             if (window.BlocklyModeSwitcher) {
                 const wasInBlockMode = window.BlocklyModeSwitcher.isBlockMode();
                 if (wasInBlockMode) {
