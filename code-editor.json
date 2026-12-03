@@ -5,6 +5,7 @@
     "lineNumberColor": "#4a5568",
     "lineNumberBackgroundColor": "#090b0f",
     "currentLineBandColor": "rgba(255, 255, 255, 0.07)",
+    "environmentCommandWordColor": "#50fa7b",
     "codeWordColors": {
       "keywordColor": "#ff79c6",
       "operatorKeywordColor": "#ff79c6",
@@ -13,7 +14,6 @@
       "quotedTextColor": "#f1fa8c",
       "templateOrFormatStringColor": "#f1fa8c",
       "numberColor": "#bd93f9",
-      "environmentCommandWordColor": "#50fa7b",
       "nameColor": "#e6e6e6",
       "characterLiteralColor": "#e6e6e6",
       "propertyNameColor": "#e6e6e6",
