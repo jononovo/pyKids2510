@@ -54,7 +54,7 @@ The Python Learning Platform is an interactive educational tool designed to teac
 | Python Runtime | Skulpt (browser-based Python interpreter) |
 | Visual Coding | Google Blockly |
 | Persistence | CodeTribe keeps each student's code per slide; the browser keeps a copy and the mission state |
-| Hosting | Runs only inside CodeTribe. Skulpt (`/assets/js/skulpt.2c08b3e.min.js`, `skulpt-stdlib.2c08b3e.js`), marked (`/assets/js/marked.15.0.12.min.js`) and the guide's finder with its two Python error lists (`/assets/code-editor-guide/`) come from CodeTribe's own site; Blockly comes from unpkg, pinned to 11.0.0 |
+| Hosting | Runs only inside CodeTribe. Skulpt (`/assets/js/skulpt.2c08b3e.min.js`, `skulpt-stdlib.2c08b3e.js`), marked (`/assets/js/marked.15.0.12.min.js`) and the guide's finder with its error list for this Python (`/assets/code-editor-guide/`) come from CodeTribe's own site; Blockly comes from unpkg, pinned to 11.0.0 |
 
 ---
 
@@ -121,7 +121,7 @@ project/
 │   ├── code-book.js              # Code reference panel
 │   │
 │   ├── guide/
-│   │   ├── game-error-lists.js   # The error lists for CodeTribe's finder: its two, and the game's own
+│   │   ├── game-error-lists.js   # The error lists for CodeTribe's finder: its Python list, and the game's own
 │   │   ├── mistake-lines.js      # The red lines and their icon
 │   │   ├── guide-bubble.js       # The guide's bubble and Show me
 │   │   └── level-advice.js       # HELP: the level's advice
@@ -704,9 +704,10 @@ Mistakes have their own spot in the editor: red lines, an icon and the guide's b
   - What it catches: spelling, capital letters, a space in a name, no colon, a bracket missing or one too many, a missing or mismatched quote, `=` to compare, a command without `()`, a value without brackets, `else if`, a missing or extra indent, and a helper called without `from helpers import *`.
   - A typo is a word close to a command, `backpack` or `inventory` and their methods, the student's names, a keyword or an everyday built-in: 1 edit step for words up to 4 letters, 2 up to 10, 3 beyond, with two swapped letters as one step.
   - It never marks a word that isn't close to anything, words of 1 or 2 letters, what follows a dot (except `player.`, `backpack.` and `inventory.`), a name before `=`, text in quotes, comments, or values in brackets that go on over several lines.
-- **The error lists** (`GameErrorLists`, `js/guide/game-error-lists.js`): `forProgram(code)` gives the finder its three lists.
-  - CodeTribe's two, fetched once when the game loads: `error-list-python.json` (the words of the 14 checks, `else if`, and Python's everyday names) and `error-list-python_skulpt.json` (Skulpt's errors in plain words).
-  - The game's own, built for each program from where the names are defined: the commands (`GameCommands`), `backpack` and `inventory` with their methods (`PythonBackpackInventory.backpackMethods`, `inventoryMethods`), the hidden first lines' imports (`SkulptRuntime.preludeImports`), Skulpt's keywords and built-ins, and the level's helpers (`LevelHelpers.names()`, once a line of the program is `from helpers import *`).
+- **The error lists** (`GameErrorLists`, `js/guide/game-error-lists.js`): `forProgram(code)` gives the finder its two lists, the language's and then the game's.
+  - **The language's, `python_skulpt`,** is CodeTribe's `error-list-python_skulpt.json`: the words of the 14 checks, `else if`, Skulpt's errors in plain words, Python's everyday names, and Skulpt's own keywords and built-in names. It stands alone, with nothing of the game in it.
+  - **It's fetched when the game loads.** While it isn't loaded, `forProgram` gives the game's list alone, and each call starts another fetch unless one is already running. So a fetch that failed is tried again at the next Run or keystroke, and the browser console has "[Game Error Lists] The shared error list did not load" for each failure.
+  - **The game's own, `python_skulpt_game`,** is built for each program from where the names are defined: the commands (`GameCommands`), `backpack` and `inventory` with their methods (`PythonBackpackInventory.backpackMethods`, `inventoryMethods`), the hidden first lines' imports (`SkulptRuntime.preludeImports`), and the level's helpers (`LevelHelpers.names()`, once a line of the program is `from helpers import *`).
   - When the level has helpers and the program doesn't bring them in, the game's list carries one entry, `not-brought-in`: "go_to() is in helpers.py, but this program doesn't bring it in.", with Show me "Put this on line 1: from helpers import *".
 - **Red lines** (`MistakeLines`):
   - `show(code, runError)`, after a finished Run: every line the finder gives back. The finder adds the line Python stopped on, except on a line it marked itself (its words come with a Show me), and except for a SyntaxError when it found a grammar mistake, because after a missing bracket Python names a later line.

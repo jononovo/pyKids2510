@@ -1,21 +1,24 @@
 const GameErrorLists = (function() {
     'use strict';
 
-    const SHARED_LIST_ADDRESSES = [
-        '/assets/code-editor-guide/error-list-python.json',
-        '/assets/code-editor-guide/error-list-python_skulpt.json'
-    ];
+    const SHARED_LIST_ADDRESS = '/assets/code-editor-guide/error-list-python_skulpt.json';
     const HELPERS_IMPORT = 'from helpers import *';
     const BRINGS_IN_HELPERS = /^\s*from\s+helpers\s+import\s+\*\s*(?:#.*)?$/;
 
-    let sharedLists = [];
+    let sharedList = null;
+    let sharedListIsLoading = false;
 
-    function loadSharedLists() {
-        Promise.all(SHARED_LIST_ADDRESSES.map(address => fetch(address).then(response => response.json())))
-            .then(lists => {
-                sharedLists = lists;
+    function loadSharedList() {
+        sharedListIsLoading = true;
+        fetch(SHARED_LIST_ADDRESS)
+            .then(response => response.json())
+            .then(list => {
+                sharedList = list;
             })
-            .catch(error => console.error('[Game Error Lists] The shared error lists did not load', error));
+            .catch(error => console.error('[Game Error Lists] The shared error list did not load', error))
+            .then(() => {
+                sharedListIsLoading = false;
+            });
     }
 
     function helpersNotBroughtIn(helperNames) {
@@ -36,12 +39,10 @@ const GameErrorLists = (function() {
         const helpersBroughtIn = code.split('\n').some(line => BRINGS_IN_HELPERS.test(line));
         const helperWords = helperNames.length ? ['helpers'].concat(helpersBroughtIn ? helperNames : []) : [];
         return {
-            list: 'python-game',
+            list: 'python_skulpt_game',
             words: {
                 commands: commands,
                 suggest: playerObjects.concat(SkulptRuntime.preludeImports, helperWords),
-                keywords: Object.keys(Sk.ParseTables.keywords),
-                known: Object.keys(Sk.builtins).map(name => name.replace(/_\$rw\$$/, '')),
                 members: {
                     player: playerModule,
                     backpack: PythonBackpackInventory.backpackMethods,
@@ -53,10 +54,11 @@ const GameErrorLists = (function() {
     }
 
     function forProgram(code) {
-        return sharedLists.concat(gameList(code));
+        if (!sharedList && !sharedListIsLoading) loadSharedList();
+        return (sharedList ? [sharedList] : []).concat(gameList(code));
     }
 
-    loadSharedLists();
+    loadSharedList();
 
     return { forProgram: forProgram };
 })();
