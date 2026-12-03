@@ -1,7 +1,7 @@
 (function() {
     'use strict';
 
-    const GENERAL_TIP = { hint: 'Try adding more movement commands to reach the goal.', code: 'player.move_forward()' };
+    const GENERAL_TIP = { tip: 'Try adding more movement commands to reach the goal.', code: 'player.move_forward()' };
 
     function codeLines(code) {
         return code.split('\n')
@@ -29,7 +29,7 @@
             }
             changes = [];
         };
-        MistakeFinder.editSteps(typed, wanted).pieces.forEach(piece => {
+        CodeEditorGuideFinder.editSteps(typed, wanted).pieces.forEach(piece => {
             if (piece.keep === undefined) {
                 changes.push(piece);
                 return;
@@ -42,7 +42,7 @@
     }
 
     function generalTip(line) {
-        return { line: line, hint: GENERAL_TIP.hint, addsLine: true, fix: { pieces: [{ add: GENERAL_TIP.code }], words: ['For example.'] } };
+        return { line: line, tip: GENERAL_TIP.tip, addsLine: true, showMe: { pieces: [{ add: GENERAL_TIP.code }], words: ['For example.'] } };
     }
 
     function levelAdvice(code) {
@@ -53,17 +53,17 @@
         const wrong = student.map((entry, index) => ({ entry: entry, right: solution[index] })).filter(pair => !linesAreEquivalent(pair.entry.text, pair.right || ''));
         if (wrong.length > 2) return generalTip(lastLine);
         if (!wrong.length && student.length < solution.length) {
-            return { line: lastLine, hint: 'Good start! You need more commands to reach the goal.', addsLine: true, fix: { pieces: [{ add: solution[student.length] }], words: ['Add this on the next line.'] } };
+            return { line: lastLine, tip: 'Good start! You need more commands to reach the goal.', addsLine: true, showMe: { pieces: [{ add: solution[student.length] }], words: ['Add this on the next line.'] } };
         }
         if (wrong.length && wrong[0].right !== undefined) {
             const entry = wrong[0].entry;
             const right = wrong[0].right;
-            return { line: entry.line, hint: 'This line is different from what the level needs.', fix: { pieces: [{ keep: entry.indent }, ...changeMarks(entry.text, right)], words: ["It's ", right, '.'] } };
+            return { line: entry.line, tip: 'This line is different from what the level needs.', showMe: { pieces: [{ keep: entry.indent }, ...changeMarks(entry.text, right)], words: ["It's ", right, '.'] } };
         }
         return generalTip(lastLine);
     }
 
-    function helperCallFix(name, lineText) {
+    function helperCallShowMe(name, lineText) {
         const call = new RegExp('\\b' + name + '\\(');
         const example = codeLines(courseData.levels[currentLevel].solutionCode || '').find(entry => call.test(entry.text));
         if (example) return { pieces: [{ keep: lineText.match(/^\s*/)[0] }, ...changeMarks(lineText.trim().replace(/\s+/g, ' '), example.text)], words: ['Like this: ', example.text, '.'] };
@@ -81,11 +81,11 @@
         if (MistakeLines.openFirst()) return;
         const advice = levelAdvice(EditorManager.getCode());
         const description = failedTestDescription();
-        if (description) advice.hint = description;
+        if (description) advice.tip = description;
         EditorManager.placeCursorAtLineEnd(advice.line);
         GuideBubble.open(advice.line, [advice], false);
     }
 
     window.showLevelAdvice = showLevelAdvice;
-    window.helperCallFix = helperCallFix;
+    window.helperCallShowMe = helperCallShowMe;
 })();

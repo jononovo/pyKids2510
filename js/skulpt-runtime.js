@@ -39,20 +39,20 @@
         else delete Sk.builtinFiles.files[HELPERS_FILE];
     }
 
-    function pythonMistake(error, code) {
-        var mistake = explainPythonError(error, CODE_PRELUDE_LINE_COUNT, HELPERS_FILE);
-        if (mistake.line) mistake.line = Math.min(mistake.line, code.replace(/\s+$/, '').split('\n').length);
-        return mistake;
+    function runErrorTip(runError) {
+        var mistakes = CodeEditorGuideFinder.findMistakes({ code: '', errorLists: GameErrorLists.forProgram(''), runError: runError }).mistakes;
+        return mistakes.length ? mistakes[0].tip : '';
     }
 
-    function showMistakeInConsoleLog(mistake) {
-        showGameMessage(mistake.line ? 'Line ' + mistake.line + ': ' + mistake.text : mistake.text, 'error');
+    function showRunErrorInConsoleLog(runError) {
+        var tip = runErrorTip(runError);
+        showGameMessage(runError.line ? 'Line ' + runError.line + ': ' + tip : tip, 'error');
     }
 
-    function showRunMistakes(code, mistake, isBlockMode) {
-        if (mistake && (isBlockMode || !mistake.line)) showMistakeInConsoleLog(mistake);
+    function showRunMistakes(code, runError, isBlockMode) {
+        if (runError && (isBlockMode || !runError.line)) showRunErrorInConsoleLog(runError);
         if (isBlockMode || EditorManager.getCode() !== code) return;
-        MistakeLines.show(code, mistake && mistake.line ? mistake : null);
+        MistakeLines.show(code, runError && runError.line ? runError : null);
     }
 
     function sanitizeCode(code) {
@@ -108,7 +108,7 @@
 
         var studentCode = sanitizeCode(code);
         var fullCode = CODE_PRELUDE + studentCode;
-        var mistake = null;
+        var runError = null;
         var run = { stopped: false };
         currentProgramRun = run;
 
@@ -131,12 +131,12 @@
                 console.log('[Skulpt Runtime] Execution timed out (120 second limit)');
                 showGameMessage('Code stopped - ran too long (2 minute limit)', 'error');
             } else {
-                mistake = pythonMistake(error, studentCode);
-                console.error('[Skulpt Error]', mistake.text);
+                runError = explainPythonError(error, studentCode, CODE_PRELUDE_LINE_COUNT, HELPERS_FILE);
+                console.error('[Skulpt Error]', runErrorTip(runError));
             }
         }
 
-        return { mistake: mistake, wasStopped: run.stopped };
+        return { runError: runError, wasStopped: run.stopped };
     }
 
     function setButtonToRun(btn) {
@@ -191,8 +191,8 @@
         var result = await executePythonCode(code);
 
         if (!result.wasStopped) {
-            if (window.TestRunner) TestRunner.evaluate({ allowWin: !result.mistake && window.getCommandCount() > 0 });
-            showRunMistakes(code, result.mistake, isBlockMode);
+            if (window.TestRunner) TestRunner.evaluate({ allowWin: !result.runError && window.getCommandCount() > 0 });
+            showRunMistakes(code, result.runError, isBlockMode);
         }
 
         gameState.isRunning = false;
@@ -218,7 +218,7 @@
             if (runBtn) runBtn.disabled = true;
             
             var result = await executePythonCode(code);
-            if (result.mistake) showMistakeInConsoleLog(result.mistake);
+            if (result.runError) showRunErrorInConsoleLog(result.runError);
 
             gameState.isRunning = false;
             if (runBtn) runBtn.disabled = false;

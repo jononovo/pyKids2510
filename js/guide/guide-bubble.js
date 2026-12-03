@@ -38,10 +38,10 @@ const GuideBubble = (function() {
 
     const visibleSpaces = text => (/^\s+$/.test(text) ? text.replace(/ /g, '·') : text);
 
-    function fixElement(fix) {
+    function showMeElement(showMe) {
         const box = make('div', 'guide-fix');
         const line = box.appendChild(make('code', 'guide-fixed-line'));
-        fix.pieces.forEach(piece => {
+        showMe.pieces.forEach(piece => {
             if (piece.keep !== undefined) {
                 line.appendChild(document.createTextNode(piece.keep));
             } else if (piece.swap) {
@@ -52,20 +52,20 @@ const GuideBubble = (function() {
             }
         });
         const words = box.appendChild(make('p', 'guide-words'));
-        fix.words.forEach((part, index) => words.appendChild(index % 2 ? make('b', '', part) : document.createTextNode(part)));
+        showMe.words.forEach((part, index) => words.appendChild(index % 2 ? make('b', '', part) : document.createTextNode(part)));
         return box;
     }
 
     function render() {
         const element = bubbleElement();
-        const hints = [...new Set(state.mistakes.map(mistake => mistake.hint))];
-        const fixes = state.mistakes.filter(mistake => mistake.fix).map(mistake => mistake.fix);
+        const tips = [...new Set(state.mistakes.map(mistake => mistake.tip))];
+        const showMes = state.mistakes.filter(mistake => mistake.showMe).map(mistake => mistake.showMe);
         element.textContent = '';
         element.appendChild(make('span', 'guide-face', '🐶')).setAttribute('aria-hidden', 'true');
         const say = element.appendChild(make('div', 'guide-say'));
-        hints.forEach(hint => say.appendChild(make('p', 'guide-hint', hint)));
-        if (fixes.length && state.revealed) fixes.forEach(fix => say.appendChild(fixElement(fix)));
-        if (fixes.length && !state.revealed) say.appendChild(make('button', 'guide-show-me', 'Show me ›')).type = 'button';
+        tips.forEach(tip => say.appendChild(make('p', 'guide-hint', tip)));
+        if (showMes.length && state.revealed) showMes.forEach(showMe => say.appendChild(showMeElement(showMe)));
+        if (showMes.length && !state.revealed) say.appendChild(make('button', 'guide-show-me', 'Show me ›')).type = 'button';
         const closeButton = element.appendChild(make('button', 'guide-close', '×'));
         closeButton.type = 'button';
         closeButton.setAttribute('aria-label', 'Close the guide');
