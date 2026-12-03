@@ -3,7 +3,6 @@ const MistakeLines = (function() {
 
     const ICON_PATH = 'M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z';
     const ICON_SIZE = 20;
-    const KINDS_PYTHON_CAN_READ = ['spelling', 'capitals', 'call', 'not-brought-in'];
 
     let red = new Map();
     let lines = [];
@@ -45,16 +44,14 @@ const MistakeLines = (function() {
         return grouped;
     }
 
-    function show(code, pythonMistake) {
-        const found = MistakeFinder.find(code).mistakes;
-        const grammarFound = found.some(mistake => !KINDS_PYTHON_CAN_READ.includes(mistake.kind));
-        const pythonLineShown = pythonMistake && !found.some(mistake => mistake.line === pythonMistake.line) && !(pythonMistake.syntaxError && grammarFound);
+    function findMistakes(code, runError) {
+        return CodeEditorGuideFinder.findMistakes({ code: code, errorLists: GameErrorLists.forProgram(code), runError: runError });
+    }
+
+    function show(code, runError) {
         lines = code.split('\n');
         red = new Map();
-        byLine(found).forEach((mistakes, line) => red.set(line, { mistakes: mistakes, text: lines[line - 1], fromPython: false }));
-        if (pythonLineShown) {
-            red.set(pythonMistake.line, { mistakes: [{ line: pythonMistake.line, kind: 'python', hint: pythonMistake.text, fix: pythonMistake.helper ? helperCallFix(pythonMistake.helper, lines[pythonMistake.line - 1]) : null }], text: lines[pythonMistake.line - 1], fromPython: true });
-        }
+        byLine(findMistakes(code, runError).mistakes).forEach((mistakes, line) => red.set(line, { mistakes: mistakes, text: lines[line - 1], fromRunError: mistakes[0].fromRunError }));
         GuideBubble.close();
         place();
     }
@@ -87,7 +84,7 @@ const MistakeLines = (function() {
 
     function keepRedLines(code, newLines) {
         const moveLine = lineMover(lines, newLines);
-        const found = MistakeFinder.find(code);
+        const found = findMistakes(code, null);
         const fresh = byLine(found.mistakes);
         const openLine = GuideBubble.redLine();
         let openLineNow = null;
@@ -97,9 +94,9 @@ const MistakeLines = (function() {
             if (moved === null) return;
             const text = newLines[moved - 1];
             let next = null;
-            if (entry.fromPython) next = text === entry.text ? entry : null;
-            else if (fresh.has(moved)) next = { mistakes: fresh.get(moved), text: text, fromPython: false };
-            else if (found.unknownWordLines.has(moved)) next = { mistakes: entry.mistakes.map(mistake => ({ ...mistake, fix: null })), text: text, fromPython: false };
+            if (entry.fromRunError) next = text === entry.text ? entry : null;
+            else if (fresh.has(moved)) next = { mistakes: fresh.get(moved), text: text, fromRunError: false };
+            else if (found.unknownWordLines.has(moved)) next = { mistakes: entry.mistakes.map(mistake => ({ ...mistake, showMe: null })), text: text, fromRunError: false };
             if (!next) return;
             kept.set(moved, next);
             if (line === openLine) openLineNow = moved;
