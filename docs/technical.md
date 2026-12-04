@@ -104,7 +104,7 @@ The Python Learning Platform is an interactive educational tool designed to teac
 ```
 project/
 ├── index.html                    # Main application entry point
-├── code-editor.json              # The game's colours for CodeTribe's code editor
+├── code-editor.json              # The game's colours and default settings for CodeTribe's code editor
 │
 ├── js/
 │   ├── main.js                   # Application initialization, gameState
@@ -692,9 +692,14 @@ CodeTribe puts `window.CodeTribeCodeEditor` on the game's window once the editor
 
 For each edit the student makes (typing, deleting, undo, redo, and what `updateCode` sets), CodeTribe sends `code-editor-student-edit` on the game's window, a `CustomEvent` with `detail: {name, body}`. It doesn't send it for a body it only shows from the game's message. `EditorManager` hears it, and for `main.py` it writes the level's browser copy (`UserProgressManager.saveCode`) and works the red lines out again (`MistakeLines.codeChanged`).
 
-### Colours
+### Colours and default settings
 
-`code-editor.json`, beside `index.html`, holds the game's colours for the editor, under `colors`: `background`, `text`, `keywords`, `comments`, `quotedText`, `numbers`, `commandWords` (the words sent with the message), `lineNumbers` on `lineNumbersBackground`, and the tab bar's `tabText`, `selectedTabText`, `selectedTabLine` and `tabBarBottomLine`. CodeTribe lays them over its own colours. Everything else about the editor is CodeTribe's, the same in every lesson.
+`code-editor.json`, beside `index.html`, holds what the game changes about the editor, with CodeTribe's own key names. CodeTribe lays them over its own, so the file names only what differs. Everything else about the editor is CodeTribe's, the same in every lesson.
+
+| Block | Holds |
+|---|---|
+| `colors` | The box (`editorBackgroundColor`, `editorTextColor`, `lineNumberColor`, `lineNumberBackgroundColor`, `currentLineBandColor`), the words by kind (`codeWordColors`), the tab bar (`tabBarColors`), and `environmentCommandWordColor`, the green of the words sent with the message |
+| `defaultSettings` | How the box starts: `textSizeInPixels` (16 here; CodeTribe's own is 14). `isWordWrapOn` and `isAutoCompleteOn` can be named too; the game leaves them at CodeTribe's, on and off |
 
 ### Saving the Code
 

@@ -45,5 +45,8 @@
       "selectedTabTextColor": "#ffffff",
       "selectedTabBackgroundColor": "rgba(127, 197, 66, 0.24)"
     }
+  },
+  "defaultSettings": {
+    "textSizeInPixels": 16
   }
 }
